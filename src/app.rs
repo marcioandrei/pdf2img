@@ -5,7 +5,9 @@ use crate::extractor::{extract_images_from_document, ExtractOptions};
 use crate::pdf_engine::{
     init_pdfium, log_diagnostic, render_page_rgba, to_windows_safe_path, PageSizePt,
 };
-use crate::ui_common::{apply_minimalist_style, open_in_explorer};
+use crate::ui_common::{
+    apply_minimalist_style, apply_win32_taskbar_icon, load_app_icon_texture, open_in_explorer,
+};
 use crossbeam_channel::{unbounded, Receiver, Sender};
 use egui::{
     Align, Color32, ColorImage, CornerRadius, Key, Layout, Modifiers, Pos2, Rect, RichText,
@@ -109,6 +111,7 @@ pub struct Pdf2ImgApp {
     last_scroll_flip: Instant,
 
     // UI dialogs & feedback
+    app_icon_tex: Option<TextureHandle>,
     show_settings: bool,
     active_task: Option<ActiveTask>,
     status_message: Option<(String, bool, Option<PathBuf>)>,
@@ -122,6 +125,8 @@ impl Pdf2ImgApp {
         config: AppConfig,
     ) -> Self {
         apply_minimalist_style(&cc.egui_ctx);
+        apply_win32_taskbar_icon(cc);
+        let app_icon_tex = load_app_icon_texture(&cc.egui_ctx);
 
         let (cmd_tx, cmd_rx) = unbounded::<WorkerCommand>();
         let (evt_tx, evt_rx) = unbounded::<RenderEvent>();
@@ -149,6 +154,7 @@ impl Pdf2ImgApp {
             is_rendering: false,
             zoom_mode: ZoomMode::FitPage,
             last_scroll_flip: Instant::now() - Duration::from_secs(1),
+            app_icon_tex,
             show_settings: false,
             active_task: None,
             status_message: None,
@@ -467,6 +473,14 @@ impl Pdf2ImgApp {
             )
             .show(ctx, |ui| {
                 ui.horizontal_wrapped(|ui| {
+                    if let Some(ref icon_tex) = self.app_icon_tex {
+                        ui.add(
+                            egui::Image::new((icon_tex.id(), Vec2::splat(24.0)))
+                                .corner_radius(CornerRadius::same(5)),
+                        )
+                        .on_hover_text("pdf2img — Márcio Guimarães");
+                    }
+
                     if ui
                         .button("Abrir PDF")
                         .on_hover_text("Abrir arquivo PDF (Ctrl+O)")
@@ -759,7 +773,14 @@ impl Pdf2ImgApp {
                 if self.page_count == 0 {
                     ui.centered_and_justified(|ui| {
                         ui.vertical_centered(|ui| {
-                            ui.add_space((avail.y * 0.25).max(20.0));
+                            ui.add_space((avail.y * 0.20).max(16.0));
+                            if let Some(ref icon_tex) = self.app_icon_tex {
+                                ui.add(
+                                    egui::Image::new((icon_tex.id(), Vec2::splat(76.0)))
+                                        .corner_radius(CornerRadius::same(16)),
+                                );
+                                ui.add_space(10.0);
+                            }
                             ui.label(
                                 RichText::new("pdf2img")
                                     .size(32.0)

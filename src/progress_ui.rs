@@ -2,7 +2,7 @@ use crate::config::AppConfig;
 use crate::constants::COPYRIGHT_SHORT;
 use crate::exporter::{export_pdfs, ExportOptions};
 use crate::extractor::{extract_images_from_pdfs, ExtractOptions};
-use crate::ui_common::{apply_minimalist_style, open_in_explorer};
+use crate::ui_common::{apply_minimalist_style, apply_win32_taskbar_icon, open_in_explorer};
 use crossbeam_channel::{unbounded, Receiver};
 use egui::{Align, Color32, Layout, RichText};
 use std::path::PathBuf;
@@ -48,6 +48,7 @@ impl ShellProgressApp {
         config: AppConfig,
     ) -> Self {
         apply_minimalist_style(&cc.egui_ctx);
+        apply_win32_taskbar_icon(cc);
 
         let (tx, rx) = unbounded::<ProgressMsg>();
         let cancel = Arc::new(AtomicBool::new(false));

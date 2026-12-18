@@ -3,6 +3,7 @@ use std::path::PathBuf;
 fn main() {
     println!("cargo:rerun-if-changed=src/jpx_wrapper.c");
     println!("cargo:rerun-if-changed=assets/pdf2img.ico");
+    println!("cargo:rerun-if-changed=assets/icon_256.png");
 
     let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let opj_root = manifest_dir
@@ -25,7 +26,7 @@ fn main() {
     // Embed Windows application icon and copyright/version metadata in pdf2img.exe
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let mut res = winresource::WindowsResource::new();
-        res.set_icon("assets/pdf2img.ico");
+        res.set_icon_with_id("assets/pdf2img.ico", "1");
         res.set("ProductName", "pdf2img");
         res.set(
             "FileDescription",
